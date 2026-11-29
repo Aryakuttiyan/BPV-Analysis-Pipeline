@@ -19,8 +19,15 @@ WINDOW_SIZE = 20
 UPPER_LIMIT = 1.2
 
 ############################################################################################################################
+# test 2 windows
+# test 5 windows
+# test all the other tVNS data files
+# look at all the indicies and see if they're what is expected
+
 
 def file_processing():
+    results = {}
+    results["bpv parameters"] = ["Average Wavelet LF Power"]
 
     string_bp_file = input("Enter relative filepath of bp data file: ")
     bp_file = Path(string_bp_file)
@@ -32,57 +39,63 @@ def file_processing():
     if bp_file.exists() and bp_file.is_file():
         t, peaks = analyze_bpv(bp_file)
 
-    # get timestamps
-    start_baseline = input("Pre stim window start timestamp (hh:mm:ss): ") 
-    end_baseline = input("Pre stim window end timestamp (hh:mm:ss): ")
+    num_windows = int(input("How many windows do you want to analyze: "))
 
-    start_during = input("During stim start timestamp (hh:mm:ss): ")
-    end_during = input("During stim end timestamp (hh:mm:ss): ")
+    if num_windows <= 0:
+        raise ValueError("Must choose number of windows > 0")
 
-    start_post = input("Post stim start timestamp (hh:mm:ss): ")
-    end_post = input("Post stim end timestamp (hh:mm:ss): ")
+    for i in range(num_windows):
 
-    # convert timestamps to samples
-    start_baseline_samples = (hhmmss_to_seconds(start_baseline) + t[0]) * RESAMPLED_RATE# start total signal: 3480
-    end_baseline_samples = hhmmss_to_seconds(end_baseline) * RESAMPLED_RATE # end baseline: 3660
+        # get timestamps
+        start = input(f"Window_{i} start timestamp (hh:mm:ss): ") 
+        end = input(f"Window_{i} end timestamp (hh:mm:ss): ")
 
-    start_during_samples = hhmmss_to_seconds(start_during) * RESAMPLED_RATE
-    end_during_samples = hhmmss_to_seconds(end_during) * RESAMPLED_RATE # end during: 3928
+        if i == 0:
+            # convert timestamps to samples
+            start_samples = (hhmmss_to_seconds(start) + t[0]) * RESAMPLED_RATE
+            base = start_samples# start total signal: 3480
+            end_samples = hhmmss_to_seconds(end) * RESAMPLED_RATE # end baseline: 3660
 
-    start_post_samples = hhmmss_to_seconds(start_post) * RESAMPLED_RATE
-    end_post_samples = len(peaks)
-    
+            end_samples = end_samples - base
+            start_samples = 0
 
-    # normalize samples in terms of starting peak
-    end_baseline_samples = end_baseline_samples - start_baseline_samples
+        elif i == num_windows - 1:
+            
+            start_samples = hhmmss_to_seconds(start) * RESAMPLED_RATE
+            end_samples = len(peaks)
 
-    start_during_samples = start_during_samples - start_baseline_samples
-    end_during_samples = end_during_samples - start_baseline_samples
+            start_samples = start_samples - base
 
-    start_post_samples = start_post_samples - start_baseline_samples
-    start_baseline_samples = 0
+        else:
+            start_samples = hhmmss_to_seconds(start) * RESAMPLED_RATE
+            end_samples = hhmmss_to_seconds(end) * RESAMPLED_RATE # end during: 3928
+            
+            end_samples = end_samples - base
+            start_samples = start_samples - base
 
-    # get start and end idxs for middle window
-    n = RESAMPLED_RATE * SAMPLE_SECONDS
 
-    baseline_start_idx = math.ceil((end_baseline_samples + start_baseline_samples)/2) - math.floor(n/2)
-    baseline_end_idx = baseline_start_idx + n - 1
-        
-    during_start_idx = math.ceil((end_during_samples + start_during_samples)/2) - math.floor(n/2)
-    during_end_idx = during_start_idx + n - 1
 
-    post_start_idx = math.ceil((end_post_samples + start_post_samples)/2) - math.floor(n/2)
-    post_end_idx = post_start_idx + n - 1
+        ################# testing ################
 
-    # # Calculate LF powers
-    lf_powers, entire_lf_within_coi = get_lf_powers(peaks, RESAMPLED_RATE)
+        # get start and end idxs for middle window
+        n = RESAMPLED_RATE * SAMPLE_SECONDS
+
+        start_idx = math.ceil((end_samples + start_samples)/2) - math.floor(n/2)
+        end_idx = start_idx + n - 1
+            
+        lf_powers, entire_lf_within_coi = get_lf_powers(peaks, RESAMPLED_RATE)
 
     # Calculate average lf powers within windows
-    baseline_avg_lf = get_avg_lf(lf_powers, SAMPLE_SECONDS, RESAMPLED_RATE, entire_lf_within_coi, baseline_start_idx, baseline_end_idx)
-    during_avg_lf = get_avg_lf(lf_powers, SAMPLE_SECONDS, RESAMPLED_RATE, entire_lf_within_coi, during_start_idx, during_end_idx)
-    post_avg_lf = get_avg_lf(lf_powers, SAMPLE_SECONDS, RESAMPLED_RATE, entire_lf_within_coi, post_start_idx, post_end_idx)
+        avg_lf = get_avg_lf(lf_powers, SAMPLE_SECONDS, RESAMPLED_RATE, entire_lf_within_coi, start_idx + 1, end_idx + 1)
 
-    bpv_full_df = pd.DataFrame({"bpv parameters" : ["Average Wavelet LF Power"], "Before" : [baseline_avg_lf], "During" : [during_avg_lf], "After" : [post_avg_lf], "Delta" : [post_avg_lf - baseline_avg_lf]})
+        results[f"window_{i}"] = avg_lf 
+
+    before = results["window_0"]
+    if num_windows > 1:
+        after = results[f"window_{int(num_windows) - 1}"]
+        results["delta (last window - first window)"] = after - before
+    
+    bpv_full_df = pd.DataFrame(results)
 
     subject = extract_subject_from_filename(str(bp_file))
     #folder_path = os.path.join(output_folder)

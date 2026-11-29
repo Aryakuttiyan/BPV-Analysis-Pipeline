@@ -1,7 +1,5 @@
 
 function [lf_powers, entire_lf_within_coi] = get_lf_powers(bp_uniform, fs)
-
-
 bp_uniform = bp_uniform(:);
 
 % run cwt

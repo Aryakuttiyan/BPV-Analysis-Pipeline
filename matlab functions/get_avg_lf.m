@@ -6,7 +6,6 @@
 % make plots!!!
 
 function [avg_lf_power] = get_avg_lf(lf_powers, sample_seconds, fs, entire_lf_within_coi, start_idx, end_idx) % temporarily remove input signal
-
 %error handling
 if sample_seconds * fs > size(lf_powers, 2)
     error("Analysis window is longer than the recording.");
