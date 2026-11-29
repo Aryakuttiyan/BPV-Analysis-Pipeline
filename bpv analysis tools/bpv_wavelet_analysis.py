@@ -37,12 +37,12 @@ def file_processing():
     output_folder = Path(string_output_folder)
 
     if bp_file.exists() and bp_file.is_file():
-        t, peaks = analyze_bpv(bp_file)
+        t, peaks, start_signal, end_signal = analyze_bpv(bp_file)
 
     num_windows = int(input("How many windows do you want to analyze: "))
 
     if num_windows <= 0:
-        raise ValueError("Must choose number of windows > 0")
+        raise ValueError("Must choose number of windows greater than 0")
 
     for i in range(num_windows):
 
@@ -50,32 +50,18 @@ def file_processing():
         start = input(f"Window_{i} start timestamp (hh:mm:ss): ") 
         end = input(f"Window_{i} end timestamp (hh:mm:ss): ")
 
-        if i == 0:
-            # convert timestamps to samples
-            start_samples = (hhmmss_to_seconds(start) + t[0]) * RESAMPLED_RATE
-            base = start_samples# start total signal: 3480
-            end_samples = hhmmss_to_seconds(end) * RESAMPLED_RATE # end baseline: 3660
+        base = hhmmss_to_seconds(start_signal + t[0]) * RESAMPLED_RATE
 
-            end_samples = end_samples - base
+        # convert timestamps to samples
+        start_samples = (hhmmss_to_seconds(start)) * RESAMPLED_RATE
+        #base = start_samples# start total signal: 3480
+        end_samples = hhmmss_to_seconds(end) * RESAMPLED_RATE # end baseline: 3660
+
+        end_samples = end_samples - base
+        start_samples = start_samples - base
+
+        if start_samples < 0:
             start_samples = 0
-
-        elif i == num_windows - 1:
-            
-            start_samples = hhmmss_to_seconds(start) * RESAMPLED_RATE
-            end_samples = len(peaks)
-
-            start_samples = start_samples - base
-
-        else:
-            start_samples = hhmmss_to_seconds(start) * RESAMPLED_RATE
-            end_samples = hhmmss_to_seconds(end) * RESAMPLED_RATE # end during: 3928
-            
-            end_samples = end_samples - base
-            start_samples = start_samples - base
-
-
-
-        ################# testing ################
 
         # get start and end idxs for middle window
         n = RESAMPLED_RATE * SAMPLE_SECONDS
@@ -106,7 +92,7 @@ def file_processing():
 def analyze_bpv(input_file):
     bp = np.loadtxt(input_file)
 
-    bp = timestamp_extraction(bp, SAMPLING_RATE)
+    bp, start_signal, end_signal = timestamp_extraction(bp, SAMPLING_RATE)
 
     ts = 1/SAMPLING_RATE
     t = np.arange(0, len(bp)/SAMPLING_RATE, ts)
@@ -128,7 +114,7 @@ def analyze_bpv(input_file):
     # plt.title("Resampled BP with plotted Systolic Peaks")
     # plt.show()
 
-    return t_uniform, peak_vals_uniform
+    return t_uniform, peak_vals_uniform, start_signal, end_signal
 
 ####################################################################################################3
 ######################################## RUN HERE ###################################################

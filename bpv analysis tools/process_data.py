@@ -36,7 +36,7 @@ def timestamp_extraction(data, sampling_rate):
         end_idx = end_seconds * sampling_rate - 1
     data = data[start_idx : end_idx]
 
-    return data
+    return data, start, end
 
 def extract_peaks(bp, t, prominence):
 
