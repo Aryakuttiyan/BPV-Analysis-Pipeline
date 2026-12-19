@@ -7,22 +7,61 @@ from scipy.interpolate import CubicSpline, PchipInterpolator
 import os
 import re
 
-def low_pass_filter(bp, sampling_rate):
+# def low_pass_filter(bp, sampling_rate):
     
-    cutoff = 10  
-    order = 2 
+#     cutoff = 10  
+#     order = 2 
 
-    b, a = butter(order, cutoff,  btype='low', analog=False, fs=sampling_rate)
-    filtered_signal = filtfilt(b, a, bp)
+#     b, a = butter(order, cutoff,  btype='low', analog=False, fs=sampling_rate)
+#     filtered_signal = filtfilt(b, a, bp)
 
-    t = np.arange(len(bp)) / sampling_rate
+#     t = np.arange(len(bp)) / sampling_rate
 
-    return filtered_signal
+#     return filtered_signal
 
 def hhmmss_to_seconds(timestamp):
     return int(timestamp[:2]) * 3600 + int(timestamp[3:5]) * 60 + int(timestamp[6:])
 
-def timestamp_extraction(data, sampling_rate):
+
+# user inputs start clock
+# normalize clock times by start clock
+# convert to mm:ss
+# find user inputted times --> if there is a repeat, just take the first one
+    # if it doesn't exist find closest
+# convert ms column to seconds and normalize?
+# 
+
+def normalize_to_start_hour(start_clock, data):
+    hour = int(start_clock[0:2])
+    times = data["Time"]
+    normalized_times = []
+
+    prev_time = times[0]
+    for time in times:
+        
+        if int(time[0:2]) - int(prev_time[0:2]) < 0:
+            hour += 1
+
+        if hour > 9:
+            normalized_time =  str(hour) + ":" + time[0:2] + ":" + str(round(float(time[3:])))
+        else:
+            normalized_time = "0" + str(hour) + ":" + time[0:2] + ":" + str(round(float(time[3:])))
+        
+        prev_time = time
+
+        normalized_times.append(normalized_time)
+
+    data["Time"] = normalized_times
+    return data
+
+
+def timestamp_extraction(data, sampling_rate): # need additional time processing
+    start_clock = input("start clock (Please use hh:mm:ss format.): ")
+    data = normalize_to_start_hour(start_clock, data)
+    print(data["Time"])
+
+
+
     start = input("what is the starting timestamp? Please use hh:mm:ss format.")
     end = input("what is the end timestamp? Please use hh:mm:ss format.")
     start_seconds = hhmmss_to_seconds(start)
@@ -38,18 +77,18 @@ def timestamp_extraction(data, sampling_rate):
 
     return data
 
-def extract_peaks(bp, t, prominence):
+# def extract_peaks(bp, t, prominence):
 
-    peak_idxs, _ = find_peaks(bp, prominence=prominence)
+#     peak_idxs, _ = find_peaks(bp, prominence=prominence)
 
-    #Uncomment to see full BP waveform with SYS peaks
-    # plt.plot(t, bp, color="orange")
-    # plt.scatter(t[peak_idxs], bp[peak_idxs], color="blue")
-    # plt.title("BP with plotted Systolic Peaks")
-    # plt.show()
-    return list(peak_idxs)
+#     #Uncomment to see full BP waveform with SYS peaks
+#     # plt.plot(t, bp, color="orange")
+#     # plt.scatter(t[peak_idxs], bp[peak_idxs], color="blue")
+#     # plt.title("BP with plotted Systolic Peaks")
+#     # plt.show()
+#     return list(peak_idxs)
 
-def remove_artifacts(bp, t, peak_idxs, window_size):
+def remove_artifacts(bp, t, peak_idxs, window_size): # just take in the peak values and time values
     
     peak_vals = drop_by_interval(bp, t, peak_idxs, window_size)
    
@@ -173,7 +212,7 @@ def clean_filename(filename):
     filename = filename.strip(' .')
     return filename
 
-def manual_peak_detection(bp, t, peak_idxs, peak_vals):
+def manual_peak_detection(bp, t, peak_idxs, peak_vals): # only do peak deletion for now
 
     
     user_deleted_peaks = []

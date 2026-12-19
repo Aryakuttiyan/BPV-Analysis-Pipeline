@@ -1,4 +1,4 @@
-from process_data import timestamp_extraction, low_pass_filter, extract_peaks, remove_artifacts, interpolate_missed_beats, interpolate_and_resample, extract_subject_from_filename, manual_peak_detection, hhmmss_to_seconds
+from process_data import timestamp_extraction, remove_artifacts, interpolate_missed_beats, interpolate_and_resample, extract_subject_from_filename, manual_peak_detection, hhmmss_to_seconds
 from bpv_metrics import get_lf_powers, get_avg_lf
 import numpy as np
 import pandas as pd
@@ -91,34 +91,37 @@ def file_processing():
     bpv_full_df.to_csv(output_filename, index=False)
 
 def analyze_bpv(input_file):
-    bp = np.loadtxt(input_file)
+    bp = pd.read_csv(input_file)
+
+   
 
     bp = timestamp_extraction(bp, SAMPLING_RATE)
+    bp.to_csv("normalied_startclock.csv")
 
-    ts = 1/SAMPLING_RATE
-    t = np.arange(0, len(bp)/SAMPLING_RATE, ts)
+    # ts = 1/SAMPLING_RATE
+    # t = np.arange(0, len(bp)/SAMPLING_RATE, ts)
 
-    bp = low_pass_filter(bp, SAMPLING_RATE)
+    # bp = low_pass_filter(bp, SAMPLING_RATE)
 
-    peak_idxs = extract_peaks(bp, t, PROMINENCE)
+    # peak_idxs = extract_peaks(bp, t, PROMINENCE)
 
-    peak_vals, peak_idxs = remove_artifacts(bp, t, peak_idxs, WINDOW_SIZE)
+    # peak_vals, peak_idxs = remove_artifacts(bp, t, peak_idxs, WINDOW_SIZE)
    
-    manual_peak_detection(bp, t, peak_idxs, bp[peak_idxs])
+    # manual_peak_detection(bp, t, peak_idxs, bp[peak_idxs])
 
-    peak_vals, peak_times = interpolate_missed_beats(bp, t, bp[peak_idxs], peak_idxs, WINDOW_SIZE, UPPER_LIMIT)
+    # peak_vals, peak_times = interpolate_missed_beats(bp, t, bp[peak_idxs], peak_idxs, WINDOW_SIZE, UPPER_LIMIT)
 
-    peak_vals_uniform, t_uniform = interpolate_and_resample(peak_vals, peak_times, RESAMPLED_RATE)
+    # peak_vals_uniform, t_uniform = interpolate_and_resample(peak_vals, peak_times, RESAMPLED_RATE)
     
-    # plt.plot(t, bp, color="orange")
-    # plt.scatter(t_uniform, peak_vals_uniform, color="blue")
-    # plt.title("Resampled BP with plotted Systolic Peaks")
-    # plt.show()
+    # # plt.plot(t, bp, color="orange")
+    # # plt.scatter(t_uniform, peak_vals_uniform, color="blue")
+    # # plt.title("Resampled BP with plotted Systolic Peaks")
+    # # plt.show()
 
-    return t_uniform, peak_vals_uniform
+    # return t_uniform, peak_vals_uniform
 
 ####################################################################################################3
 ######################################## RUN HERE ###################################################
-file_processing()
-
+#file_processing()
+analyze_bpv(r"data\Mapping raw bp\Log-26_vitalsavg_2026-07-15_17-13-38-6.csv")
 
