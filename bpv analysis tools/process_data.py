@@ -6,6 +6,7 @@ from matplotlib.widgets import Button
 from scipy.interpolate import CubicSpline, PchipInterpolator
 import os
 import re
+import math
 
 # def low_pass_filter(bp, sampling_rate):
     
@@ -39,13 +40,13 @@ def normalize_to_start_hour(start_clock, data):
     prev_time = times[0]
     for time in times:
         
-        if int(time[0:2]) - int(prev_time[0:2]) < 0:
+        if int(time[0:2]) - int(prev_time[0:2]) < 0:  
             hour += 1
 
         if hour > 9:
-            normalized_time =  str(hour) + ":" + time[0:2] + ":" + str(round(float(time[3:])))
+            normalized_time =  str(hour) + ":" + time
         else:
-            normalized_time = "0" + str(hour) + ":" + time[0:2] + ":" + str(round(float(time[3:])))
+            normalized_time = "0" + str(hour) + ":" + time
         
         prev_time = time
 
@@ -54,28 +55,58 @@ def normalize_to_start_hour(start_clock, data):
     data["Time"] = normalized_times
     return data
 
+def round_seconds(data):
+    times = data["Time"]
+    rounded_times = []
+    
+    for time in times:
+        second = str(col_round(float(time[6:])))
+     
+        if int(second) == 60:
+            second = "0"
+            minute = int(time[3:5]) + 1
+            hour = time[0:2]
+            if minute == 60:
+                minute = 0
+                hour = int(time[0:2]) + 1
+                if int(hour) < 9:
+                    hour = "0" + str(hour)
+
+            if minute < 9:
+                minute = "0" + str(minute)
+
+            time = str(hour) + ":" + str(minute) + ":" + time[6:]
+          
+            print(time)
+        if int(second) < 10:
+            second = "0" + second
+
+        rounded_time = time[:6] + second
+        rounded_times.append(rounded_time)
+
+    data["Rounded Time"] = rounded_times
+
+    return data
+
+def col_round(x):
+  frac = x - math.floor(x)
+  if frac < 0.5: return math.floor(x)
+  return math.ceil(x)
 
 def timestamp_extraction(data, sampling_rate): # need additional time processing
     start_clock = input("start clock (Please use hh:mm:ss format.): ")
     data = normalize_to_start_hour(start_clock, data)
-    print(data["Time"])
-
-
-
+    data = round_seconds(data)
+    
     start = input("what is the starting timestamp? Please use hh:mm:ss format.")
     end = input("what is the end timestamp? Please use hh:mm:ss format.")
-    start_seconds = hhmmss_to_seconds(start)
-    end_seconds = hhmmss_to_seconds(end)
+ 
 
-    if start_seconds == 0:
-        start_idx = 0
-        end_idx = end_seconds * sampling_rate
-    else:
-        start_idx = start_seconds * sampling_rate - 1
-        end_idx = end_seconds * sampling_rate - 1
-    data = data[start_idx : end_idx]
+    data_labeled = data.set_index('Rounded Time')
+    subset = data_labeled.loc[start:end]
+    
 
-    return data
+    return subset
 
 # def extract_peaks(bp, t, prominence):
 

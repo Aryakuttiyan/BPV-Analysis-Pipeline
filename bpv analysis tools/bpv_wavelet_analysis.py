@@ -33,7 +33,7 @@ def file_processing():
         t, peaks = analyze_bpv(bp_file)
 
     # get timestamps
-    start_baseline = input("Pre stim window start timestamp (hh:mm:ss): ") 
+    start_baseline = input("Pre stim window start timestamp (hh:mm:ss): ")
     end_baseline = input("Pre stim window end timestamp (hh:mm:ss): ")
 
     start_during = input("During stim start timestamp (hh:mm:ss): ")
@@ -90,13 +90,18 @@ def file_processing():
     output_filename = output_folder / f"{subject}-WAVELET_bpv.csv"
     bpv_full_df.to_csv(output_filename, index=False)
 
+# test timestamp extraction
+# do some research into the caretaker device and any noise removal they do
+# manual noise removal (only delete for now)
+# interpolate missed beats
+# resampling
+# everything should be the same after that????
 def analyze_bpv(input_file):
     bp = pd.read_csv(input_file)
 
-   
-
     bp = timestamp_extraction(bp, SAMPLING_RATE)
-    bp.to_csv("normalied_startclock.csv")
+    #print(bp.to_string())
+    bp.to_csv("extracted_subset.csv")
 
     # ts = 1/SAMPLING_RATE
     # t = np.arange(0, len(bp)/SAMPLING_RATE, ts)
@@ -123,5 +128,5 @@ def analyze_bpv(input_file):
 ####################################################################################################3
 ######################################## RUN HERE ###################################################
 #file_processing()
-analyze_bpv(r"data\Mapping raw bp\Log-26_vitalsavg_2026-07-15_17-13-38-6.csv")
+analyze_bpv(r"data\Mapping raw bp\Log-42_vitals_2026-09-24_17-49-35-9.csv")
 
