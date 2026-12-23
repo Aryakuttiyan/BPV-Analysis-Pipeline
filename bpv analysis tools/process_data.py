@@ -21,7 +21,9 @@ import math
 #     return filtered_signal
 
 def hhmmss_to_seconds(timestamp):
-    return int(timestamp[:2]) * 3600 + int(timestamp[3:5]) * 60 + int(timestamp[6:])
+    return float(timestamp[:2]) * 3600 + float(timestamp[3:5]) * 60 + float(timestamp[6:])
+
+
 
 
 # user inputs start clock
@@ -77,7 +79,7 @@ def round_seconds(data):
 
             time = str(hour) + ":" + str(minute) + ":" + time[6:]
           
-            print(time)
+          
         if int(second) < 10:
             second = "0" + second
 
@@ -165,8 +167,8 @@ def drop_by_interval(bp, t, peak_idxs, window_size):
 
     return peak_vals
 
-def interpolate_missed_beats(bp, t, peak_vals, peak_idxs, window_size, upper_limit):
-    peak_times = t[peak_idxs]
+def interpolate_missed_beats(peak_vals, peak_times, window_size, upper_limit):
+    
     # experiment here: different interpolation methods (cublic spline, other stuff idk), base interpolationg on various number of points
     intervals = np.diff(peak_times)
     medians = pd.Series(intervals).rolling(window_size, center=True, min_periods=1).median().to_numpy() # change this
@@ -174,8 +176,8 @@ def interpolate_missed_beats(bp, t, peak_vals, peak_idxs, window_size, upper_lim
     interpolated_xs = np.array([])
     interpolated_ys = np.array([])
   
-    peak_times_interpolated = peak_times
-    peak_vals_interpolated = peak_vals
+    peak_times_interpolated = np.array(peak_times)
+    peak_vals_interpolated = np.array(peak_vals, dtype=float)
   
     for i in range(len(intervals)):
         
@@ -193,15 +195,17 @@ def interpolate_missed_beats(bp, t, peak_vals, peak_idxs, window_size, upper_lim
                 
             interpolated_xs = np.append(interpolated_xs, midpoint)
             interpolated_ys = np.append(interpolated_ys, y_interpolated)
+         
             time_idx = np.searchsorted(peak_times_interpolated, midpoint)
             peak_times_interpolated = np.insert(peak_times_interpolated, time_idx, midpoint)
             peak_vals_interpolated = np.insert(peak_vals_interpolated, time_idx, y_interpolated)
 
+
     # plt.plot(t, bp, color="orange")
-    # plt.scatter(peak_times_interpolated, peak_vals_interpolated, color="blue")
-    # plt.scatter(interpolated_xs, interpolated_ys, color="green", s=25)
-    # plt.title("BP with plotted Systolic and Diastolic Peaks outliers filtered out and interpolated missing values")
-    # plt.show()
+    plt.scatter(peak_times_interpolated, peak_vals_interpolated, color="blue")
+    plt.scatter(interpolated_xs, interpolated_ys, color="green", s=25)
+    plt.title("BP with plotted Systolic and Diastolic Peaks outliers filtered out and interpolated missing values")
+    plt.show()
 
     return peak_vals_interpolated, peak_times_interpolated
             
@@ -243,51 +247,53 @@ def clean_filename(filename):
     filename = filename.strip(' .')
     return filename
 
-def manual_peak_detection(bp, t, peak_idxs, peak_vals): # only do peak deletion for now
+def manual_peak_detection(peak_vals, peak_times): # only do peak deletion for now
 
     
     user_deleted_peaks = []
-    user_added_peaks = []
+    #user_added_peaks = []
     fig, ax = plt.subplots()
-    ax.plot(t, bp, color="orange")
+    ax.plot(peak_times, peak_vals, color="orange")
     #plt.scatter(t[peak_idxs], bp[peak_idxs], color="green", s=60)
-    points = ax.scatter(t[peak_idxs], peak_vals, color=["blue" for i in range(len(peak_vals))], picker=True)
+    points = ax.scatter(peak_times, peak_vals, color=["blue" for i in range(len(peak_vals))], picker=True)
     #plt.scatter(t[trough_idxs], trough_vals, color="green", s=10)
     ax.set_title("Click to delete false peaks")
 
     button_ax = fig.add_axes((0.7, 0.005, 0.1, 0.075))
 
     button = Button(button_ax, "Save")
-    button.on_clicked(lambda x: save_deleted_changes(x, peak_idxs, t, user_deleted_peaks))
+    button.on_clicked(lambda x: save_deleted_changes(x, peak_times, peak_vals, user_deleted_peaks))
     fig.canvas.mpl_connect('pick_event', lambda x: delete_false_peaks(x, fig, points, user_deleted_peaks))
     plt.show()
 
-    fig, ax = plt.subplots()
-    ax.plot(t, bp, color="orange", picker=1)
-    #plt.scatter(t[peak_idxs], bp[peak_idxs], color="green", s=60)
-    points = ax.scatter(t[peak_idxs], bp[peak_idxs], color="blue")
-    #plt.scatter(t[trough_idxs], trough_vals, color="green", s=10)
-    ax.set_title("Add missed peaks")
 
-    button_ax = fig.add_axes((0.7, 0.005, 0.1, 0.075))
+    ########### ADDING MISSED PEAKS ###############
+    # fig, ax = plt.subplots()
+    # ax.plot(t, bp, color="orange", picker=1)
+    # #plt.scatter(t[peak_idxs], bp[peak_idxs], color="green", s=60)
+    # points = ax.scatter(t[peak_idxs], bp[peak_idxs], color="blue")
+    # #plt.scatter(t[trough_idxs], trough_vals, color="green", s=10)
+    # ax.set_title("Add missed peaks")
 
-    button = Button(button_ax, "Save")
-    button.on_clicked(lambda x: save_added_changes(x, peak_idxs, t, user_added_peaks))
-    fig.canvas.mpl_connect('pick_event', lambda x: add_missed_peak(x, fig, ax, user_added_peaks))
-    plt.show()
+    # button_ax = fig.add_axes((0.7, 0.005, 0.1, 0.075))
 
-def add_missed_peak(event, fig, ax, user_added_peaks):
-    if event.mouseevent.inaxes != ax:
-        return
+    # button = Button(button_ax, "Save")
+    # button.on_clicked(lambda x: save_added_changes(x, peak_idxs, t, user_added_peaks))
+    # fig.canvas.mpl_connect('pick_event', lambda x: add_missed_peak(x, fig, ax, user_added_peaks))
+    # plt.show()
 
-    x_clicked = event.mouseevent.xdata
-    y_clicked = event.mouseevent.ydata
+# def add_missed_peak(event, fig, ax, user_added_peaks):
+#     if event.mouseevent.inaxes != ax:
+#         return
 
-    # Put a point at the clicked location
-    ax.scatter(x_clicked, y_clicked, color="blue")
-    user_added_peaks.append((x_clicked, y_clicked))
+#     x_clicked = event.mouseevent.xdata
+#     y_clicked = event.mouseevent.ydata
+
+#     # Put a point at the clicked location
+#     ax.scatter(x_clicked, y_clicked, color="blue")
+#     user_added_peaks.append((x_clicked, y_clicked))
    
-    fig.canvas.draw_idle()
+#     fig.canvas.draw_idle()
 
 def delete_false_peaks(event, fig, points, user_deleted_peaks):
     idx = event.ind[0]
@@ -297,22 +303,29 @@ def delete_false_peaks(event, fig, points, user_deleted_peaks):
     fig.canvas.draw_idle()
     user_deleted_peaks.append(idx)
 
-def save_deleted_changes(event, peak_idxs, t, user_deleted_peaks):
+def save_deleted_changes(event, peak_times, peak_vals, user_deleted_peaks):
+
     if user_deleted_peaks != []:
-        peak_idxs[:] = [
-            x for i, x in enumerate(peak_idxs)
+        
+        peak_times[:] = [
+            x for i, x in enumerate(peak_times)
             if i not in user_deleted_peaks
         ]
+        peak_vals[:] = [
+            x for i, x in enumerate(peak_vals)
+            if i not in user_deleted_peaks
+        ]
+
     plt.close()
 
-def save_added_changes(event, peak_idxs, t, user_added_peaks):
-    if user_added_peaks != []:
-        for coords in user_added_peaks:
-            time_idx = np.searchsorted(t, coords[0])
-            peak_idxs.append(time_idx)
+# def save_added_changes(event, peak_idxs, t, user_added_peaks):
+#     if user_added_peaks != []:
+#         for coords in user_added_peaks:
+#             time_idx = np.searchsorted(t, coords[0])
+#             peak_idxs.append(time_idx)
 
-    peak_idxs.sort()
-    plt.close()
+#     peak_idxs.sort()
+#     plt.close()
 
 
 

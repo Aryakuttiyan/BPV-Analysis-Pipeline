@@ -90,40 +90,43 @@ def file_processing():
     output_filename = output_folder / f"{subject}-WAVELET_bpv.csv"
     bpv_full_df.to_csv(output_filename, index=False)
 
-# test timestamp extraction
-# do some research into the caretaker device and any noise removal they do
-# manual noise removal (only delete for now)
-# interpolate missed beats
-# resampling
-# everything should be the same after that????
+# test timestamp extraction - done
+# do some research into the caretaker device and any noise removal they do - done
+# manual noise removal (only delete for now) - done
+# interpolate missed beats - done
+# resampling - done
+# everything should be the same after that???? - no :(
+
 def analyze_bpv(input_file):
     bp = pd.read_csv(input_file)
 
     bp = timestamp_extraction(bp, SAMPLING_RATE)
-    #print(bp.to_string())
     bp.to_csv("extracted_subset.csv")
 
-    # ts = 1/SAMPLING_RATE
-    # t = np.arange(0, len(bp)/SAMPLING_RATE, ts)
+    peak_vals = list(bp["Systolic (mmHg)"])
+    peak_times = list(bp["Time"])
+    for i in range(len(peak_times)):
+        peak_times[i] = hhmmss_to_seconds(peak_times[i])
 
-    # bp = low_pass_filter(bp, SAMPLING_RATE)
+    base = peak_times[0]
+    for i in range(len(peak_times)):
+        peak_times[i] = peak_times[i] - base
 
-    # peak_idxs = extract_peaks(bp, t, PROMINENCE)
+    manual_peak_detection(peak_vals, peak_times)
 
-    # peak_vals, peak_idxs = remove_artifacts(bp, t, peak_idxs, WINDOW_SIZE)
-   
-    # manual_peak_detection(bp, t, peak_idxs, bp[peak_idxs])
+    plt.scatter(peak_times, peak_vals, color="blue")
+    plt.title("Systolic Peaks")
+    plt.show()
 
-    # peak_vals, peak_times = interpolate_missed_beats(bp, t, bp[peak_idxs], peak_idxs, WINDOW_SIZE, UPPER_LIMIT)
-
-    # peak_vals_uniform, t_uniform = interpolate_and_resample(peak_vals, peak_times, RESAMPLED_RATE)
+    peak_vals, peak_times = interpolate_missed_beats(peak_vals, peak_times, WINDOW_SIZE, UPPER_LIMIT)
+    peak_vals_uniform, t_uniform = interpolate_and_resample(peak_vals, peak_times, RESAMPLED_RATE)
     
-    # # plt.plot(t, bp, color="orange")
-    # # plt.scatter(t_uniform, peak_vals_uniform, color="blue")
-    # # plt.title("Resampled BP with plotted Systolic Peaks")
-    # # plt.show()
+    #plt.plot(t, bp, color="orange")
+    plt.scatter(t_uniform, peak_vals_uniform, color="blue")
+    plt.title("Resampled Systolic Peaks")
+    plt.show()
 
-    # return t_uniform, peak_vals_uniform
+    return t_uniform, peak_vals_uniform
 
 ####################################################################################################3
 ######################################## RUN HERE ###################################################
