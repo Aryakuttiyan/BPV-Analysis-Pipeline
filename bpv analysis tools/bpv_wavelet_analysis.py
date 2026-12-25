@@ -42,6 +42,7 @@ def file_processing():
     start_post = input("Post stim start timestamp (hh:mm:ss): ")
     end_post = input("Post stim end timestamp (hh:mm:ss): ")
 
+    
     # convert timestamps to samples
     start_baseline_samples = (hhmmss_to_seconds(start_baseline) + t[0]) * RESAMPLED_RATE# start total signal: 3480
     end_baseline_samples = hhmmss_to_seconds(end_baseline) * RESAMPLED_RATE # end baseline: 3660
@@ -62,17 +63,42 @@ def file_processing():
     start_post_samples = start_post_samples - start_baseline_samples
     start_baseline_samples = 0
 
+    # print("end baseline samples: ", end_baseline_samples)
+    # print("start during samples: ", start_during_samples)
+    # print("end during samples: ", end_during_samples)
+    # print("start post samples: ", start_post_samples)
+    # print("end post samples: ", end_post_samples)
+    # print("start baseline samples:" , start_baseline_samples)
+
     # get start and end idxs for middle window
     n = RESAMPLED_RATE * SAMPLE_SECONDS
 
-    baseline_start_idx = math.ceil((end_baseline_samples + start_baseline_samples)/2) - math.floor(n/2)
+    baseline_start_idx = int(math.ceil((end_baseline_samples + start_baseline_samples)/2) - math.floor(n/2))
     baseline_end_idx = baseline_start_idx + n - 1
         
-    during_start_idx = math.ceil((end_during_samples + start_during_samples)/2) - math.floor(n/2)
+    during_start_idx = int(math.ceil((end_during_samples + start_during_samples)/2) - math.floor(n/2))
     during_end_idx = during_start_idx + n - 1
 
-    post_start_idx = math.ceil((end_post_samples + start_post_samples)/2) - math.floor(n/2)
+    post_start_idx = int(math.ceil((end_post_samples + start_post_samples)/2) - math.floor(n/2)) # add extra minus 1 because for some reason the post indicies are shifted forward by one sample
     post_end_idx = post_start_idx + n - 1
+
+    # print("baseline start: ", baseline_start_idx)
+    # print("baseline end: ", baseline_end_idx)
+    # print("during start: ", during_start_idx)
+    # print("during end: ", during_end_idx)
+    # print("post start: ", post_start_idx)
+    # print("post end: ", post_end_idx)
+
+    # plt.scatter(t, peaks, color="blue")
+
+    # plt.scatter(t[0:int(end_baseline_samples)], peaks[0:int(end_baseline_samples)], color="orange")
+    # plt.scatter(t[int(start_during_samples): int(end_during_samples)], peaks[int(start_during_samples):int(end_during_samples)], color="orange")
+    # plt.scatter(t[int(start_post_samples):int(end_post_samples)], peaks[int(start_post_samples):int(end_post_samples)], color="orange")
+
+    # plt.scatter(t[baseline_start_idx:baseline_end_idx], peaks[baseline_start_idx:baseline_end_idx], color="red")
+    # plt.scatter(t[during_start_idx:during_end_idx], peaks[during_start_idx:during_end_idx], color="green")
+    # plt.scatter(t[post_start_idx:post_end_idx], peaks[post_start_idx:post_end_idx], color="purple")
+    # plt.show()
 
     # # Calculate LF powers
     lf_powers, entire_lf_within_coi = get_lf_powers(peaks, RESAMPLED_RATE)
@@ -130,6 +156,6 @@ def analyze_bpv(input_file):
 
 ####################################################################################################3
 ######################################## RUN HERE ###################################################
-#file_processing()
-analyze_bpv(r"data\Mapping raw bp\Log-42_vitals_2026-09-24_17-49-35-9.csv")
+file_processing()
+#analyze_bpv(r"data\Mapping raw bp\Log-42_vitals_2026-09-24_17-49-35-9.csv")
 

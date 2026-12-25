@@ -231,10 +231,13 @@ def interpolate_and_resample(peak_vals, peak_times, fs_new):
     peak_times[-1] + 1/fs_new,
     1/fs_new
     )
-
+    print(peak_times[0])
+    print(peak_times[-1])
+    
     cs = CubicSpline(peak_times, peak_vals)
     bp_uniform = cs(t_uniform)
 
+    print(len(bp_uniform))
     return bp_uniform, t_uniform
 
 def extract_subject_from_filename(input_file):
